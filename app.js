@@ -2,7 +2,6 @@
   'use strict';
 
   const STORAGE_KEY = 'storyboard-prompt-generator:v1';
-  const MAX_CLIPS = 60;
   const WORDS_PER_SECOND = 2.5;
 
   const STYLE_TAGS = {
@@ -55,67 +54,13 @@
   }
 
   function computePlan() {
-    const total = parseFloat($('totalLength').value);
-    const mode = form.elements.clipMode.value;
-    const errors = [];
-    const warnings = [];
-    let clips = [];
-
-    if (!(total > 0)) {
-      errors.push('Enter a max video length greater than 0 seconds.');
-      return { total: 0, clips, errors, warnings };
-    }
-
-    if (mode === 'length') {
-      const len = parseFloat($('clipLength').value);
-      if (!(len > 0)) {
-        errors.push('Enter a clip length greater than 0 seconds.');
-      } else if (len > total) {
-        errors.push('Clip length can’t be longer than the max video length.');
-      } else {
-        const count = Math.floor(total / len + 1e-9);
-        clips = Array(count).fill(round(len));
-        const rest = round(total - count * len);
-        if (rest > 0) {
-          clips.push(rest);
-          warnings.push(`${fmt(total)}s doesn’t divide evenly into ${fmt(len)}s clips, so the last clip is ${fmt(rest)}s.`);
-        }
-      }
-    } else if (mode === 'count') {
-      const count = parseInt($('clipCount').value, 10);
-      if (!(count >= 1)) {
-        errors.push('Enter at least 1 clip.');
-      } else {
-        const len = round(total / count);
-        clips = Array(count).fill(len);
-        clips[count - 1] = round(total - len * (count - 1));
-      }
-    } else {
-      clips = readCustomClips();
-      if (!clips.length) {
-        errors.push('Add at least one clip.');
-      } else if (clips.some((c) => !(c > 0))) {
-        errors.push('Every custom clip needs a length greater than 0 seconds.');
-      } else {
-        const sum = round(clips.reduce((a, b) => a + b, 0));
-        if (sum > total) {
-          errors.push(`Custom clips add up to ${fmt(sum)}s, which is over the ${fmt(total)}s max.`);
-        } else if (sum < total) {
-          warnings.push(`Custom clips add up to ${fmt(sum)}s, ${fmt(round(total - sum))}s under the max. The video will be ${fmt(sum)}s long.`);
-        }
-      }
-    }
-
-    if (clips.length > MAX_CLIPS) {
-      errors.push(`That makes ${clips.length} clips; the limit is ${MAX_CLIPS}. Use longer clips or a shorter video.`);
-    }
-
-    if (!errors.length) {
-      if (clips.some((c) => c > 10)) warnings.push('Some clips are longer than 10s. Many AI video tools cap a single clip at 5–10s.');
-      if (clips.some((c) => c < 2)) warnings.push('Some clips are shorter than 2s. Their motion will be kept very simple.');
-    }
-
-    return { total, clips: errors.length ? [] : clips, errors, warnings };
+    return computeTimeline({
+      total: $('totalLength').valueAsNumber,
+      mode: form.elements.clipMode.value,
+      length: $('clipLength').valueAsNumber,
+      count: $('clipCount').valueAsNumber,
+      customClips: readCustomClips(),
+    });
   }
 
   function renderPlan() {
@@ -158,7 +103,7 @@
     const row = document.createElement('li');
     row.className = 'clip-row';
     row.innerHTML = '<span class="clip-index"></span>'
-      + '<input type="number" min="0.5" step="0.5" aria-label="Clip length in seconds">'
+      + '<input type="number" min="0.5" step="0.01" aria-label="Clip length in seconds">'
       + '<span class="unit">s</span>'
       + '<button type="button" class="icon-btn" aria-label="Remove clip">×</button>';
     row.querySelector('input').value = value;
