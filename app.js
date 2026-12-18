@@ -288,7 +288,10 @@
 
   // ---------- Persistence ----------
 
-  function save() {
+  let sourceBrief = null;
+  let previousPrompt = null;
+
+  function readBrief() {
     const data = { tone: [], customClips: readCustomClips() };
     form.querySelectorAll('input, select, textarea').forEach((el) => {
       if (el.closest('#customClips')) return;
@@ -302,10 +305,25 @@
         data[el.id] = el.value;
       }
     });
+    return data;
+  }
+
+  function showDraftStatus(brief) {
+    $('briefChanged').hidden = !sourceBrief || sourceBrief === JSON.stringify(brief);
+    $('undoBtn').hidden = previousPrompt === null;
+  }
+
+  function save() {
+    const brief = readBrief();
+    showDraftStatus(brief);
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        ...brief,
+        draft: { text: $('promptOutput').value, sourceBrief, previousPrompt },
+      }));
+      $('saveWarning').hidden = true;
     } catch {
-      // Storage can be unavailable (private mode, file:// restrictions); the form still works.
+      $('saveWarning').hidden = false;
     }
   }
 
@@ -318,7 +336,8 @@
     }
     if (!data) return;
 
-    Object.entries(data).forEach(([key, value]) => {
+    const { draft, ...brief } = data;
+    Object.entries(brief).forEach(([key, value]) => {
       if (key === 'tone') {
         form.querySelectorAll('input[name="tone"]').forEach((i) => { i.checked = value.includes(i.value); });
       } else if (key === 'customClips') {
@@ -335,6 +354,13 @@
         else el.value = value;
       }
     });
+    if (typeof draft?.text === 'string') {
+      sourceBrief = typeof draft.sourceBrief === 'string' ? draft.sourceBrief : null;
+      if (typeof draft.previousPrompt?.text === 'string' && typeof draft.previousPrompt.sourceBrief === 'string') {
+        previousPrompt = draft.previousPrompt;
+      }
+      setOutput(draft.text);
+    }
   }
 
   // ---------- Output actions ----------
@@ -496,11 +522,18 @@
     const errors = [...validate(), ...plan.errors];
     $('formErrors').replaceChildren(...errors.map((m) => messageItem(m, 'error')));
     if (errors.length) {
-      setOutput('');
       $('formErrors').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       return;
     }
-    setOutput(buildPrompt(plan));
+    const nextText = buildPrompt(plan);
+    const nextBrief = JSON.stringify(readBrief());
+    const text = $('promptOutput').value;
+    if (sourceBrief !== null && (text !== nextText || sourceBrief !== nextBrief)) {
+      previousPrompt = { text, sourceBrief };
+    }
+    sourceBrief = nextBrief;
+    setOutput(nextText);
+    save();
   });
 
   $('resetBtn').addEventListener('click', () => {
@@ -508,18 +541,35 @@
     form.reset();
     customList.replaceChildren();
     lastClips = [];
+    sourceBrief = null;
+    previousPrompt = null;
+    $('saveWarning').hidden = true;
     form.querySelectorAll('.invalid').forEach((el) => el.classList.remove('invalid'));
     $('formErrors').replaceChildren();
     setOutput('');
     syncAll();
+    showDraftStatus(readBrief());
   });
 
   $('previewBtn').addEventListener('click', () => setPreviewMode(true));
   $('editBtn').addEventListener('click', () => setPreviewMode(false));
-  $('promptOutput').addEventListener('input', updateOutput);
+  $('promptOutput').addEventListener('input', () => {
+    if (sourceBrief === null) sourceBrief = JSON.stringify(readBrief());
+    updateOutput();
+    save();
+  });
+  $('undoBtn').addEventListener('click', () => {
+    if (!previousPrompt) return;
+    sourceBrief = previousPrompt.sourceBrief;
+    setOutput(previousPrompt.text);
+    previousPrompt = null;
+    save();
+    ($('promptOutput').hidden ? $('previewBtn') : $('promptOutput')).focus();
+  });
   $('copyBtn').addEventListener('click', copyPrompt);
   $('downloadBtn').addEventListener('click', downloadPrompt);
 
   restore();
   syncAll();
+  showDraftStatus(readBrief());
 })();
