@@ -29,7 +29,7 @@ This tool fixes that at the prompt level. The generated prompt makes the LLM:
 - **Voice-over budgeting:** a per-clip word limit at about 2.5 words per second
 - **Built-in prompt rules:** no text rendered inside images, platform safe zones for vertical video, positive phrasing instead of "no X", hedged and sourced facts for educational content
 - **Preview** and **Edit** modes for the generated Markdown, with **Copy** and **Download .md** buttons
-- **Autosave:** your inputs are stored in the browser's `localStorage`
+- **Draft protection:** the brief and edited Markdown are saved together in your browser. Changing the brief shows a notice beside Copy. A failed Generate keeps your draft, and **Undo regeneration** restores the previous prompt even after refresh. Reset form clears the saved draft and Undo.
 - **Private:** nothing leaves your browser
 
 ## Quick start

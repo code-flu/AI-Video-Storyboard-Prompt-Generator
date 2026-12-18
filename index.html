@@ -276,9 +276,14 @@
       </div>
       <div id="promptPreview" class="prompt-preview">Your prompt will appear here after you click Generate prompt.</div>
       <textarea id="promptOutput" aria-label="Prompt Markdown" hidden placeholder="Your prompt will appear here after you click Generate prompt."></textarea>
+      <div role="status">
+        <span id="briefChanged" class="hint" hidden>Brief changed since this prompt was drafted.</span>
+        <span id="saveWarning" class="hint" hidden>Browser storage is unavailable. Download your prompt to keep it.</span>
+      </div>
       <div class="actions">
         <button type="button" id="copyBtn" class="btn btn-primary" disabled>Copy</button>
         <button type="button" id="downloadBtn" class="btn btn-ghost" disabled>Download .md</button>
+        <button type="button" id="undoBtn" class="btn btn-ghost" hidden>Undo regeneration</button>
       </div>
     </aside>
   </main>
