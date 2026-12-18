@@ -96,20 +96,20 @@ Generated prompt (excerpt):
 .
 ├── index.html   # Form markup
 ├── styles.css   # Styling (responsive, no framework)
-├── app.js       # Timeline math, validation, prompt builder, autosave
+├── app.js       # Form handling, prompt builder, autosave
 ├── README.md
 └── LICENSE
 ```
 
 ## Customizing
 
-All prompt logic lives in `app.js`:
+Prompt generation lives in `app.js`. Timeline validation and calculations live in `timeline.js`. Run the boundary tests with `node --test timeline.test.js` (Node.js 18+). Each clip must last at least 0.5 seconds. Clip durations support hundredths of a second.
 
 | What | Where |
 |---|---|
 | Add or change a graphic style's prompt endings | `STYLE_TAGS` |
 | Change the voice-over speaking rate | `WORDS_PER_SECOND` |
-| Change the maximum number of clips | `MAX_CLIPS` |
+| Change the maximum number of clips | `MAX_CLIPS` in `timeline.js` and the count input in `index.html` |
 | Change required fields | `REQUIRED` |
 | Edit the prompt's output sections or rules | `buildPrompt()` |
 
