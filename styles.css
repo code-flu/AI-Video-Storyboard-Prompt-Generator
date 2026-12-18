@@ -30,10 +30,35 @@ body {
   max-width: 1280px;
   margin: 0 auto;
   padding: 32px 24px 8px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 12px;
+  align-items: center;
 }
 
 .page-header h1 { margin: 0 0 4px; font-size: 26px; }
-.page-header p { margin: 0; color: var(--muted); }
+.page-header p { grid-column: 1 / -1; margin: 0; color: var(--muted); }
+
+.github-link {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  align-self: start;
+  border-radius: 8px;
+  color: inherit;
+}
+
+.github-link:hover,
+.github-link:focus-visible {
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.github-link:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
 
 .layout {
   max-width: 1280px;
